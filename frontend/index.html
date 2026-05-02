@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>AI SQL Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial;
+            background: #0f172a;
+            color: white;
+        }
+
+        .dashboard {
+            display: flex;
+        }
+
+        .sidebar {
+            width: 220px;
+            background: #1e293b;
+            padding: 20px;
+        }
+
+        .main {
+            flex: 1;
+            padding: 30px;
+        }
+
+        input {
+            width: 60%;
+            padding: 12px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        button {
+            padding: 12px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        .cards {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            flex: 1;
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        table {
+            margin-top: 20px;
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #6366f1;
+        }
+
+        th, td {
+            padding: 10px;
+            border: 1px solid #334155;
+        }
+
+        canvas {
+            margin-top: 30px;
+            background: #1e293b;
+            padding: 10px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <div class="sidebar">
+        <h2>🤖 Dashboard</h2>
+    </div>
+
+    <div class="main">
+
+        <h2>AI SQL Assistant</h2>
+
+        <input id="query" placeholder="Ask something...">
+        <button onclick="ask()">Search</button>
+
+        <h3 id="sql"></h3>
+
+        <div class="cards">
+            <div class="card">Total: <span id="total"></span></div>
+            <div class="card">Branches: <span id="branches"></span></div>
+            <div class="card">Status: <span id="status"></span></div>
+        </div>
+
+        <div id="result"></div>
+
+    </div>
+
+</div>
+
+<script>
+async function ask() {
+    let q = document.getElementById("query").value;
+
+    // 🔹 Fetch filtered data
+    let res = await fetch("http://localhost:8000/ask?q=" + encodeURIComponent(q));
+    let data = await res.json();
+    let result = data.result;
+
+    // 🔹 Fetch summary
+    let summaryRes = await fetch("http://localhost:8000/summary");
+    let summary = await summaryRes.json();
+
+    // 🔹 Fetch trend
+    let trendRes = await fetch("http://localhost:8000/trend");
+    let trend = await trendRes.json();
+
+    document.getElementById("sql").innerText = "SQL: " + data.generated_sql;
+    document.getElementById("total").innerText = result.length;
+
+    let branches = new Set();
+    let statusSet = new Set();
+
+    let table = "<table><tr><th>ID</th><th>Name</th><th>Branch</th><th>Status</th><th>Date</th></tr>";
+
+    for (let row of result) {
+        table += "<tr>";
+        for (let col of row) {
+            table += `<td>${col}</td>`;
+        }
+        table += "</tr>";
+
+        branches.add(row[2]);
+        statusSet.add(row[3]);
+    }
+
+    table += "</table>";
+
+    document.getElementById("branches").innerText = [...branches].join(", ");
+    document.getElementById("status").innerText = [...statusSet].join(", ");
+
+    // Layout
+    let chartHTML = `
+        <canvas id="branchChart"></canvas>
+        <canvas id="statusChart"></canvas>
+        <canvas id="trendChart"></canvas>
+    `;
+
+    document.getElementById("result").innerHTML = table + chartHTML;
+
+    // 📊 Branch chart
+    new Chart(document.getElementById("branchChart"), {
+        type: 'bar',
+        data: {
+            labels: summary.branches.map(x => x[0]),
+            datasets: [{
+                label: 'Clients by Branch',
+                data: summary.branches.map(x => x[1]),
+                backgroundColor: "#6366f1"
+            }]
+        }
+    });
+
+    // 🥧 Status chart
+    new Chart(document.getElementById("statusChart"), {
+        type: 'pie',
+        data: {
+            labels: summary.status.map(x => x[0]),
+            datasets: [{
+                data: summary.status.map(x => x[1]),
+                backgroundColor: ["#3b82f6", "#f43f5e", "#facc15"]
+            }]
+        }
+    });
+
+    // 📈 MULTI-LINE TREND CHART
+
+    let trendDataRaw = trend.trend;
+
+    let labels = [...new Set(trendDataRaw.map(x => x[0]))];
+
+    let statusGroups = {};
+
+    trendDataRaw.forEach(([date, status, count]) => {
+        if (!statusGroups[status]) {
+            statusGroups[status] = {};
+        }
+        statusGroups[status][date] = count;
+    });
+
+    let datasets = Object.keys(statusGroups).map((status, index) => ({
+        label: status,
+        data: labels.map(date => statusGroups[status][date] || 0),
+        borderWidth: 3,
+        fill: false,
+        tension: 0.3,
+        borderColor: ["#3b82f6", "#f43f5e", "#22c55e"][index % 3]
+    }));
+
+    new Chart(document.getElementById("trendChart"), {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: datasets
+        }
+    });
+}
+</script>
+
+</body>
+</html>

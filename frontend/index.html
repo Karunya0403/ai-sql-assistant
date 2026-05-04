@@ -114,17 +114,17 @@ async function ask() {
     let q = document.getElementById("query").value;
 
     // 🔹 Fetch filtered data
-    let res = await fetch("http://localhost:8000/ask?q=" + encodeURIComponent(q));
-    let data = await res.json();
-    let result = data.result;
+let res = await fetch("https://ai-sql-assistant-uav1.onrender.com/ask?q=" + encodeURIComponent(q));
+let data = await res.json();
+let result = data.result;
 
-    // 🔹 Fetch summary
-    let summaryRes = await fetch("http://localhost:8000/summary");
-    let summary = await summaryRes.json();
+// 🔹 Fetch summary
+let summaryRes = await fetch("https://ai-sql-assistant-uav1.onrender.com/summary");
+let summary = await summaryRes.json();
 
-    // 🔹 Fetch trend
-    let trendRes = await fetch("http://localhost:8000/trend");
-    let trend = await trendRes.json();
+// 🔹 Fetch trend
+let trendRes = await fetch("https://ai-sql-assistant-uav1.onrender.com/trend");
+let trend = await trendRes.json();
 
     document.getElementById("sql").innerText = "SQL: " + data.generated_sql;
     document.getElementById("total").innerText = result.length;

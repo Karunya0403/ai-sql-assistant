@@ -2,4 +2,4 @@ venv/
 backend/venv/
 __pycache__/
 *.pyc
-*.db
+*.dbgit rm -r --cached backend/venv

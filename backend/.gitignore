@@ -1,5 +1,18 @@
-venv/
-backend/venv/
+# Python
 __pycache__/
-*.pyc
-*.dbgit rm -r --cached backend/venv
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+backend/venv/
+
+# Database files
+*.db
+
+# Environment variables
+.env
+
+# IDE files
+.vscode/

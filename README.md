@@ -113,7 +113,7 @@ The main dashboard provides a clean interface where users can enter natural lang
 
 The application automatically converts natural language into SQL queries and displays the retrieved data in a structured table.
 
-![Query Results](assets/query-results.png)
+![Query Results](assets/query-result.png)
 
 ---
 
